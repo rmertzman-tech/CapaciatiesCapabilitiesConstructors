@@ -1,915 +1,1385 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ethics Assembly History Lab - Enhanced</title>
-    
+    <title>Ethical Design: From Capacities to Coordination - Module 1</title>
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
-    
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
         
-        .chart-container {
-            position: relative;
-            height: 300px;
-            background: white;
-            padding: 20px;
-            border-radius: 8px;
-        }
-        .chart-bar {
-            display: inline-block;
-            margin: 0 2px;
-            border-radius: 4px 4px 0 0;
-            transition: all 0.3s;
-        }
-        .chart-bar:hover {
-            opacity: 0.8;
-            transform: translateY(-2px);
+        body {
+            font-family: 'Inter', sans-serif;
         }
         
-        /* AI Tutor styles */
-        .tutor-button {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
+        .gradient-bg {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            font-size: 24px;
-            cursor: pointer;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-            z-index: 1000;
-            transition: transform 0.3s;
-        }
-        .tutor-button:hover {
-            transform: scale(1.1);
-        }
-        .tutor-panel {
-            position: fixed;
-            bottom: 90px;
-            right: 20px;
-            width: 400px;
-            max-height: 600px;
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
-            z-index: 1000;
-            display: flex;
-            flex-direction: column;
-        }
-        .tutor-messages {
-            flex: 1;
-            overflow-y: auto;
-            padding: 16px;
-            max-height: 450px;
-        }
-        .message {
-            margin-bottom: 12px;
-            padding: 10px 14px;
-            border-radius: 8px;
-            max-width: 85%;
-        }
-        .message-user {
-            background: #667eea;
-            color: white;
-            margin-left: auto;
-        }
-        .message-tutor {
-            background: #f3f4f6;
-            color: #1f2937;
         }
         
-        /* Glossary tooltip */
-        .glossary-term {
-            cursor: help;
-            border-bottom: 2px dotted #3b82f6;
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.15);
+        }
+        
+        .progress-bar {
+            transition: width 0.5s ease;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .arrow-animate {
+            animation: bounce 2s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .tab-active {
+            border-bottom: 3px solid #667eea;
+            color: #667eea;
+        }
+        
+        .level-card {
+            border-left: 4px solid #667eea;
+            transition: all 0.3s ease;
+        }
+        
+        .level-card:hover {
+            border-left-width: 8px;
+            background-color: #f8f9ff;
+        }
+        
+        .interactive-btn {
+            transition: all 0.2s ease;
+        }
+        
+        .interactive-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .tooltip {
             position: relative;
         }
-        .glossary-term:hover {
-            color: #3b82f6;
+        
+        .tooltip:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 8px 12px;
+            background: #1f2937;
+            color: white;
+            border-radius: 6px;
+            white-space: nowrap;
+            font-size: 14px;
+            z-index: 100;
+            margin-bottom: 8px;
+        }
+        
+        .quiz-option {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        
+        .quiz-option:hover {
+            background-color: #f3f4f6;
+        }
+        
+        .quiz-option.selected {
+            background-color: #dbeafe;
+            border-color: #3b82f6;
+        }
+        
+        .quiz-option.correct {
+            background-color: #dcfce7;
+            border-color: #22c55e;
+        }
+        
+        .quiz-option.incorrect {
+            background-color: #fee2e2;
+            border-color: #ef4444;
         }
     </style>
 </head>
-<body>
+<body class="bg-gray-50">
     <div id="root"></div>
 
     <script type="text/babel">
-        const { useState, useEffect, useRef } = React;
+        const { useState, useEffect } = React;
 
-        // ========== GLOSSARY DEFINITIONS ==========
-        const glossary = {
-            'I': {
-                term: 'Protocol Complexity (I)',
-                definition: 'Measures how many rules and procedures a coalition requires. Higher I means more detailed protocols, creating more friction but potentially ensuring quality. Range: 0.0 (no rules) to 1.0 (extremely detailed protocols).',
-                example: 'Ancient Athens had low I (0.12) - simple shared cultural norms. Climate negotiations have high I (0.35) - complex international treaties.'
-            },
-            'epsilon': {
-                term: 'Tolerance for Difference (ε)',
-                definition: 'Measures how much diversity in beliefs and approaches the coalition can accommodate. Higher ε means groups can maintain different frameworks while coordinating. Range: 0.0 (requires uniformity) to 1.0 (welcomes radical difference).',
-                example: 'Green Belt Movement had high ε (0.40) - welcomed feminists, scientists, traditional women with different motivations.'
-            },
-            'ATCF': {
-                term: 'Authentic Temporal Coherence of Form',
-                definition: 'Measures whether each group maintains its authentic identity over time while coordinating. When ATCF drops, groups feel they\'re compromising core values. Healthy coalitions maintain ATCF > 0.7.',
-                example: 'If Catholic and Protestant states maintain their religious identities while making peace, both have high ATCF.'
-            },
-            'PRF': {
-                term: 'Personal Reasoning Framework',
-                definition: 'The combination of Beliefs, Rules, Ontology, and Authenticity criteria that shape how someone approaches moral decisions. Your PRF is your ethical "operating system".',
-                example: 'Kant\'s PRF emphasized rational principles and duty. Gilligan\'s PRF emphasized relationships and care. Both valid, different approaches.'
-            },
-            'functional equivalence': {
-                term: 'Functional Equivalence',
-                definition: 'The key insight of complexity ethics: groups with different beliefs can coordinate by achieving compatible OUTCOMES rather than agreeing on reasons. They "plant trees" for different reasons but the trees still get planted.',
-                example: 'Scientists plant trees for ecosystem restoration, women for firewood, feminists for empowerment - same outcome, different motivations.'
-            }
-        };
-
-        // ========== ENHANCED SCENARIO WITH DIFFERENTIATED AGENTS ==========
-        const enhancedGreenBeltScenario = {
-            id: 'green-belt-enhanced',
-            title: 'Green Belt Movement (Enhanced)',
-            period: '1977-2006',
-            week: 3,
-            framework: 'Complexity Ethics in Action',
-            description: 'Real coordination across radical difference. Each group has DIFFERENT frameworks and motivations, yet achieves shared outcome through functional equivalence.',
-            learningGoal: 'See how minimal protocol + high tolerance enables groups with incompatible beliefs to coordinate effectively',
-            task: { description: 'Plant 51 million trees across Kenya', successCriteria: 'All groups maintain authenticity while achieving shared outcome' },
-            defaultI: 0.01,
-            defaultEpsilon: 0.40,
-            agents: [
-                {
-                    name: 'Traditional Women',
-                    framework: 'Care Ethics',
-                    initialATCF: 0.85,
-                    motivation: 'Survival and family care',
-                    reasoning: 'Trees provide firewood and prevent soil erosion that threatens our farms',
-                    decisionStyle: 'Context-dependent, relationship-focused',
-                    capabilities: [{name: 'Tree planting', level: 0.9}, {name: 'Local knowledge', level: 0.95}],
-                    beliefs: [{text: 'Care for family and community', strength: 95}],
-                    color: '#10b981'
-                },
-                {
-                    name: 'Environmental Scientists',
-                    framework: 'Consequentialism',
-                    initialATCF: 0.80,
-                    motivation: 'Ecosystem restoration',
-                    reasoning: 'Deforestation causes measurable harm; reforestation produces measurable benefits',
-                    decisionStyle: 'Evidence-based, outcome-focused',
-                    capabilities: [{name: 'Ecology expertise', level: 0.95}, {name: 'Research', level: 0.9}],
-                    beliefs: [{text: 'Maximize ecosystem health', strength: 90}],
-                    color: '#3b82f6'
-                },
-                {
-                    name: 'Feminist Activists',
-                    framework: 'Deontology (Rights-based)',
-                    initialATCF: 0.85,
-                    motivation: 'Women\'s empowerment and rights',
-                    reasoning: 'Women have right to economic independence; tree planting provides income',
-                    decisionStyle: 'Principle-driven, justice-focused',
-                    capabilities: [{name: 'Political organizing', level: 0.85}, {name: 'Advocacy', level: 0.9}],
-                    beliefs: [{text: 'Women\'s dignity and rights', strength: 90}],
-                    color: '#8b5cf6'
-                },
-                {
-                    name: 'Religious Leaders',
-                    framework: 'Virtue Ethics',
-                    initialATCF: 0.80,
-                    motivation: 'Stewardship duty',
-                    reasoning: 'God entrusted creation to our care; we must be good stewards',
-                    decisionStyle: 'Character-based, traditional wisdom',
-                    capabilities: [{name: 'Community influence', level: 0.85}, {name: 'Moral guidance', level: 0.8}],
-                    beliefs: [{text: 'Fulfill stewardship role', strength: 85}],
-                    color: '#f59e0b'
-                }
-            ],
-            pedagogicalNotes: [
-                'Notice: Each group has DIFFERENT framework, motivation, and reasoning style',
-                'The protocol is minimal (I=0.01): "Plant indigenous trees"',
-                'High tolerance (ε=0.40) allows each group to maintain authentic identity',
-                'Success comes from FUNCTIONAL EQUIVALENCE not belief agreement',
-                'Compare this to scenarios where everyone shares the same framework'
-            ]
-        };
-
-        // ========== AI TUTOR COMPONENT ==========
-        function AITutor({ currentPage, scenario }) {
-            const [isOpen, setIsOpen] = useState(false);
-            const [messages, setMessages] = useState([
-                {
-                    role: 'tutor',
-                    content: 'Hi! I\'m your Ethics Lab tutor. Ask me anything about the scenarios, frameworks, or concepts. I have access to all course content!'
-                }
-            ]);
-            const [input, setInput] = useState('');
-            const [isLoading, setIsLoading] = useState(false);
-            const messagesEndRef = useRef(null);
-
-            const scrollToBottom = () => {
-                messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-            };
-
-            useEffect(() => {
-                scrollToBottom();
-            }, [messages]);
-
-            const handleSend = async () => {
-                if (!input.trim() || isLoading) return;
-
-                const userMessage = input.trim();
-                setInput('');
-                setMessages(prev => [...prev, { role: 'user', content: userMessage }]);
-                setIsLoading(true);
-
-                try {
-                    // Build context for the AI
-                    let context = `You are an expert tutor for the Ethics Assembly History Lab course. 
-                    
-Current page: ${currentPage}
-${scenario ? `Current scenario: ${scenario.title} - ${scenario.description}` : ''}
-
-Course concepts you can explain:
-- Protocol Complexity (I): ${glossary.I.definition}
-- Tolerance (ε): ${glossary.epsilon.definition}
-- ATCF: ${glossary.ATCF.definition}
-- PRF: ${glossary.PRF.definition}
-- Functional Equivalence: ${glossary['functional equivalence'].definition}
-
-The course teaches that traditional ethics assumes we must AGREE on values to coordinate. Complexity ethics shows we can coordinate through FUNCTIONAL EQUIVALENCE - achieving compatible outcomes despite different motivations.
-
-Student question: ${userMessage}
-
-Provide a clear, helpful response in 2-3 paragraphs. Use examples from the scenarios when relevant. Be encouraging and pedagogical.`;
-
-                    const response = await fetch("https://api.anthropic.com/v1/messages", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                        },
-                        body: JSON.stringify({
-                            model: "claude-sonnet-4-20250514",
-                            max_tokens: 500,
-                            messages: [
-                                { role: "user", content: context }
-                            ]
-                        })
-                    });
-
-                    const data = await response.json();
-                    const tutorResponse = data.content[0].text;
-
-                    setMessages(prev => [...prev, { role: 'tutor', content: tutorResponse }]);
-                } catch (error) {
-                    console.error('Tutor error:', error);
-                    setMessages(prev => [...prev, { 
-                        role: 'tutor', 
-                        content: 'Sorry, I encountered an error. Please try again or ask a different question!' 
-                    }]);
-                }
-
-                setIsLoading(false);
-            };
-
-            return (
-                <>
-                    <button 
-                        className="tutor-button"
-                        onClick={() => setIsOpen(!isOpen)}
-                        title="Ask the AI Tutor">
-                        🤖
-                    </button>
-
-                    {isOpen && (
-                        <div className="tutor-panel">
-                            <div className="bg-gradient-to-r from-purple-600 to-blue-600 text-white p-4 rounded-t-xl">
-                                <div className="flex justify-between items-center">
-                                    <h3 className="font-bold text-lg">AI Ethics Tutor</h3>
-                                    <button onClick={() => setIsOpen(false)} className="text-white text-xl">×</button>
-                                </div>
-                                <p className="text-xs mt-1 text-purple-100">Ask about scenarios, concepts, or frameworks</p>
-                            </div>
-
-                            <div className="tutor-messages">
-                                {messages.map((msg, idx) => (
-                                    <div key={idx} className={`message ${msg.role === 'user' ? 'message-user' : 'message-tutor'}`}>
-                                        <div className="text-xs font-semibold mb-1 opacity-70">
-                                            {msg.role === 'user' ? 'You' : '🤖 Tutor'}
-                                        </div>
-                                        <div className="text-sm">{msg.content}</div>
-                                    </div>
-                                ))}
-                                {isLoading && (
-                                    <div className="message message-tutor">
-                                        <div className="text-sm">Thinking...</div>
-                                    </div>
-                                )}
-                                <div ref={messagesEndRef} />
-                            </div>
-
-                            <div className="p-3 border-t">
-                                <div className="flex gap-2">
-                                    <input
-                                        type="text"
-                                        value={input}
-                                        onChange={(e) => setInput(e.target.value)}
-                                        onKeyPress={(e) => e.key === 'Enter' && handleSend()}
-                                        placeholder="Ask a question..."
-                                        className="flex-1 px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
-                                        disabled={isLoading}
-                                    />
-                                    <button
-                                        onClick={handleSend}
-                                        disabled={isLoading || !input.trim()}
-                                        className="bg-purple-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-purple-700 disabled:bg-gray-300 disabled:cursor-not-allowed">
-                                        Send
-                                    </button>
-                                </div>
-                                <div className="mt-2 text-xs text-gray-500">
-                                    Try: "Explain functional equivalence" or "Why does high I create friction?"
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                </>
-            );
-        }
-
-        // ========== GLOSSARY TOOLTIP COMPONENT ==========
-        function GlossaryTerm({ term, children }) {
-            const [showTooltip, setShowTooltip] = useState(false);
-            const entry = glossary[term];
-
-            if (!entry) return <span>{children}</span>;
-
-            return (
-                <span 
-                    className="glossary-term inline-block relative"
-                    onMouseEnter={() => setShowTooltip(true)}
-                    onMouseLeave={() => setShowTooltip(false)}>
-                    {children}
-                    {showTooltip && (
-                        <div className="absolute z-50 w-80 p-4 bg-white border-2 border-blue-500 rounded-lg shadow-xl bottom-full left-0 mb-2">
-                            <h4 className="font-bold text-blue-600 mb-2">{entry.term}</h4>
-                            <p className="text-sm text-gray-700 mb-2">{entry.definition}</p>
-                            <p className="text-xs text-gray-600 italic"><strong>Example:</strong> {entry.example}</p>
-                        </div>
-                    )}
-                </span>
-            );
-        }
-
-        // ========== ENHANCED SIMULATION (Framework-Aware) ==========
-        function runEnhancedSimulation(scenario, I, epsilon, numRuns = 20, numSteps = 10) {
-            const results = {
-                runs: [],
-                summary: { avgSuccessRate: 0, avgFinalATCF: 0, robustness: 0 },
-                timeSeriesData: Array.from({length: numSteps}, (_, i) => ({ 
-                    time: i + 1, avgSuccess: 0, avgATCF: 0, runs: [], agentData: {}
-                })),
-                agentTimeSeries: scenario.agents.map(agent => ({
-                    name: agent.name,
-                    framework: agent.framework,
-                    color: agent.color || '#3b82f6',
-                    atcfOverTime: []
-                }))
-            };
-
-            let totalSuccesses = 0, totalFinalATCF = 0;
-
-            for (let run = 0; run < numRuns; run++) {
-                const runData = { runNumber: run + 1, steps: [] };
-                
-                for (let step = 0; step < numSteps; step++) {
-                    // Calculate framework compatibility
-                    const frameworkDiversity = new Set(scenario.agents.map(a => a.framework)).size;
-                    const diversityFactor = frameworkDiversity / scenario.agents.length;
-
-                    // Base success probability
-                    let successProb = 0.5 - (I * 0.15) + (epsilon * 0.3);
-                    
-                    // High diversity requires high epsilon
-                    if (diversityFactor > 0.5 && epsilon < 0.3) {
-                        successProb -= 0.2; // Penalty for diverse group with low tolerance
-                    }
-                    
-                    // Functional equivalence bonus (low I + high epsilon with diversity)
-                    if (I < 0.1 && epsilon > 0.35 && diversityFactor > 0.5) {
-                        successProb += 0.15; // Complexity ethics working!
-                    }
-
-                    const success = Math.random() < Math.max(0.05, Math.min(0.95, successProb));
-
-                    // Calculate ATCF per agent (framework-specific)
-                    const agentATCFs = scenario.agents.map(agent => {
-                        let atcf = agent.initialATCF || 0.8;
-                        
-                        // Framework-specific ATCF calculation
-                        if (agent.framework === 'Care Ethics' && I > 0.3) {
-                            atcf -= 0.15; // Care ethics suffers under rigid protocols
-                        }
-                        if (agent.framework === 'Deontology' && I < 0.15) {
-                            atcf -= 0.1; // Deontology wants some structure
-                        }
-                        if (agent.framework === 'Consequentialism' && !success) {
-                            atcf -= 0.05; // Consequentialists care about outcomes
-                        }
-                        
-                        // Universal factors
-                        atcf -= I * 0.1;
-                        atcf += epsilon * 0.15;
-                        atcf -= step * 0.015;
-                        
-                        return Math.max(0.1, Math.min(1.0, atcf));
-                    });
-
-                    const avgATCF = agentATCFs.reduce((sum, a) => sum + a, 0) / agentATCFs.length;
-
-                    runData.steps.push({ step: step + 1, success, avgATCF, agentATCFs });
-                    results.timeSeriesData[step].runs.push({ success: success ? 1 : 0, atcf: avgATCF });
-                    
-                    // Store per-agent ATCF
-                    agentATCFs.forEach((atcf, idx) => {
-                        if (!results.timeSeriesData[step].agentData[scenario.agents[idx].name]) {
-                            results.timeSeriesData[step].agentData[scenario.agents[idx].name] = [];
-                        }
-                        results.timeSeriesData[step].agentData[scenario.agents[idx].name].push(atcf);
-                    });
-                }
-
-                const finalStep = runData.steps[numSteps - 1];
-                totalSuccesses += finalStep.success ? 1 : 0;
-                totalFinalATCF += finalStep.avgATCF;
-                results.runs.push(runData);
-            }
-
-            // Calculate averages
-            results.timeSeriesData.forEach(tp => {
-                tp.avgSuccess = tp.runs.reduce((s, r) => s + r.success, 0) / tp.runs.length * 100;
-                tp.avgATCF = tp.runs.reduce((s, r) => s + r.atcf, 0) / tp.runs.length * 100;
-                
-                // Average ATCF per agent
-                Object.keys(tp.agentData).forEach(agentName => {
-                    const values = tp.agentData[agentName];
-                    tp.agentData[agentName] = values.reduce((s, v) => s + v, 0) / values.length * 100;
-                });
-            });
-
-            // Build agent time series
-            results.agentTimeSeries.forEach((agentSeries, idx) => {
-                agentSeries.atcfOverTime = results.timeSeriesData.map(tp => ({
-                    time: tp.time,
-                    atcf: tp.agentData[scenario.agents[idx].name] || 0
-                }));
-            });
-
-            results.summary.avgSuccessRate = (totalSuccesses / numRuns) * 100;
-            results.summary.avgFinalATCF = totalFinalATCF / numRuns;
-            
-            const successRates = results.runs.map(r => r.steps[numSteps-1].success ? 100 : 0);
-            const variance = successRates.reduce((sum, sr) => 
-                sum + Math.pow(sr - results.summary.avgSuccessRate, 2), 0
-            ) / numRuns;
-            results.summary.robustness = Math.max(0, 100 - Math.sqrt(variance));
-
-            return results;
-        }
-
-        // ========== ENHANCED CHART WITH PER-AGENT ATCF ==========
-        function EnhancedChart({ data, agentTimeSeries, title }) {
-            const maxValue = 100;
-            
-            return (
-                <div>
-                    <h4 className="text-lg font-semibold text-gray-800 mb-4">{title}</h4>
-                    
-                    {/* Success Rate Chart */}
-                    <div className="chart-container bg-gray-50 mb-6">
-                        <p className="text-sm font-semibold text-gray-600 mb-2">Success Rate Over Time</p>
-                        <div className="flex justify-between h-full items-end px-2">
-                            {data.map((d, i) => (
-                                <div key={i} className="flex-1 flex flex-col items-center justify-end" style={{height: '90%'}}>
-                                    <div 
-                                        className="chart-bar w-full"
-                                        style={{
-                                            height: `${d.avgSuccess}%`,
-                                            background: 'linear-gradient(to top, #3b82f6, #60a5fa)',
-                                            maxWidth: '20px'
-                                        }}
-                                        title={`Success: ${d.avgSuccess.toFixed(1)}%`}>
-                                    </div>
-                                    <span className="text-xs text-gray-500 mt-2">{d.time}</span>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* ATCF by Agent Chart */}
-                    {agentTimeSeries && agentTimeSeries.length > 0 && (
-                        <div className="chart-container bg-gray-50">
-                            <p className="text-sm font-semibold text-gray-600 mb-2">ATCF by Stakeholder Group</p>
-                            <div className="flex justify-between h-full items-end px-2">
-                                {data.map((d, timeIdx) => (
-                                    <div key={timeIdx} className="flex-1 flex flex-col items-center justify-end" style={{height: '90%'}}>
-                                        <div className="flex gap-0.5 items-end h-full">
-                                            {agentTimeSeries.map((agent, agentIdx) => (
-                                                <div
-                                                    key={agentIdx}
-                                                    className="chart-bar"
-                                                    style={{
-                                                        height: `${agent.atcfOverTime[timeIdx].atcf}%`,
-                                                        width: `${100 / agentTimeSeries.length / data.length}px`,
-                                                        background: agent.color
-                                                    }}
-                                                    title={`${agent.name}: ${agent.atcfOverTime[timeIdx].atcf.toFixed(1)}%`}>
-                                                </div>
-                                            ))}
-                                        </div>
-                                        <span className="text-xs text-gray-500 mt-2">{d.time}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Legend */}
-                    <div className="mt-6 space-y-3">
-                        <div className="flex flex-wrap gap-4 justify-center">
-                            {agentTimeSeries && agentTimeSeries.map((agent, idx) => (
-                                <div key={idx} className="flex items-center gap-2">
-                                    <div className="w-4 h-4 rounded" style={{background: agent.color}}></div>
-                                    <span className="text-sm">{agent.name}</span>
-                                    <span className="text-xs text-gray-500">({agent.framework})</span>
-                                </div>
-                            ))}
-                        </div>
-                        <p className="text-xs text-center text-gray-600 italic">
-                            Notice how different frameworks maintain ATCF differently based on I and ε values
-                        </p>
-                    </div>
-                </div>
-            );
-        }
-
-        // ========== MINIMAL MAIN APP (showing key enhancements) ==========
+        // Main App Component
         function App() {
-            const [page, setPage] = useState('home');
-            const [scenario, setScenario] = useState(null);
-            const [I, setI] = useState(0.2);
-            const [epsilon, setEpsilon] = useState(0.3);
-            const [results, setResults] = useState(null);
-            const [isRunning, setIsRunning] = useState(false);
-            const [showGlossary, setShowGlossary] = useState(false);
+            const [currentSection, setCurrentSection] = useState('intro');
+            const [completedSections, setCompletedSections] = useState(new Set());
+            const [quizAnswers, setQuizAnswers] = useState({});
+            const [showResults, setShowResults] = useState(false);
 
-            const handleNavigate = (newPage) => {
-                setPage(newPage);
-                window.scrollTo(0, 0);
+            // Load saved progress
+            useEffect(() => {
+                const saved = localStorage.getItem('ethicsModule1Progress');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    setCompletedSections(new Set(data.completed));
+                    setQuizAnswers(data.quizAnswers || {});
+                }
+            }, []);
+
+            // Save progress
+            useEffect(() => {
+                localStorage.setItem('ethicsModule1Progress', JSON.stringify({
+                    completed: Array.from(completedSections),
+                    quizAnswers
+                }));
+            }, [completedSections, quizAnswers]);
+
+            const markComplete = (section) => {
+                setCompletedSections(prev => new Set([...prev, section]));
             };
 
-            const handleSelectScenario = (s) => {
-                setScenario(s);
-                setI(s.defaultI);
-                setEpsilon(s.defaultEpsilon);
-                setResults(null);
-                handleNavigate('simulator');
-            };
+            const sections = [
+                { id: 'intro', label: 'Introduction', icon: '🎯' },
+                { id: 'levels', label: 'Four Levels', icon: '📊' },
+                { id: 'examples', label: 'Research Examples', icon: '🔬' },
+                { id: 'abcd', label: 'A-B-C-D Framework', icon: '🧩' },
+                { id: 'quiz', label: 'Comprehension Check', icon: '✓' }
+            ];
 
-            const handleRunSimulation = () => {
-                if (!scenario) return;
-                setIsRunning(true);
-                setTimeout(() => {
-                    const modScenario = { ...scenario, defaultI: I, defaultEpsilon: epsilon };
-                    const ensembleResults = runEnhancedSimulation(modScenario, I, epsilon);
-                    setResults(ensembleResults);
-                    setIsRunning(false);
-                }, 500);
-            };
+            const progress = (completedSections.size / sections.length) * 100;
 
             return (
-                <div className="min-h-screen bg-gray-100">
-                    {/* AI Tutor (always available) */}
-                    <AITutor currentPage={page} scenario={scenario} />
+                <div className="min-h-screen">
+                    {/* Header */}
+                    <header className="gradient-bg text-white shadow-lg">
+                        <div className="max-w-7xl mx-auto px-4 py-6">
+                            <h1 className="text-3xl font-bold mb-2">Ethical Design: From Capacities to Coordination</h1>
+                            <p className="text-lg opacity-90">Module 1: The Framework</p>
+                            
+                            {/* Progress Bar */}
+                            <div className="mt-4 bg-white/20 rounded-full h-2 overflow-hidden">
+                                <div 
+                                    className="progress-bar bg-white h-full"
+                                    style={{ width: `${progress}%` }}
+                                ></div>
+                            </div>
+                            <p className="text-sm mt-2 opacity-80">{completedSections.size} of {sections.length} sections completed</p>
+                        </div>
+                    </header>
 
                     {/* Navigation */}
-                    <nav className="bg-white shadow-md sticky top-0 z-40">
+                    <nav className="bg-white shadow-sm sticky top-0 z-50">
                         <div className="max-w-7xl mx-auto px-4">
-                            <div className="flex justify-between items-center h-16">
-                                <button onClick={() => handleNavigate('home')} 
-                                        className="text-xl font-bold text-gray-800 hover:text-blue-600">
-                                    Ethics Lab
-                                </button>
-                                <div className="flex gap-2">
-                                    <button onClick={() => setShowGlossary(!showGlossary)}
-                                            className="px-4 py-2 rounded-lg text-gray-700 hover:bg-gray-100">
-                                        📖 Glossary
+                            <div className="flex overflow-x-auto py-4 space-x-2">
+                                {sections.map(section => (
+                                    <button
+                                        key={section.id}
+                                        onClick={() => setCurrentSection(section.id)}
+                                        className={`flex items-center space-x-2 px-4 py-2 rounded-lg whitespace-nowrap transition-all ${
+                                            currentSection === section.id 
+                                                ? 'bg-purple-100 text-purple-700 font-semibold' 
+                                                : 'hover:bg-gray-100'
+                                        }`}
+                                    >
+                                        <span className="text-xl">{section.icon}</span>
+                                        <span>{section.label}</span>
+                                        {completedSections.has(section.id) && (
+                                            <span className="text-green-500">✓</span>
+                                        )}
                                     </button>
-                                    <button onClick={() => handleNavigate('enhanced-demo')}
-                                            className="px-4 py-2 rounded-lg bg-purple-600 text-white hover:bg-purple-700">
-                                        🆕 Enhanced Demo
-                                    </button>
-                                </div>
+                                ))}
                             </div>
                         </div>
                     </nav>
 
-                    {/* Glossary Panel */}
-                    {showGlossary && (
-                        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" onClick={() => setShowGlossary(false)}>
-                            <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[80vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-                                <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-6 rounded-t-xl">
-                                    <div className="flex justify-between items-center">
-                                        <h2 className="text-2xl font-bold">📖 Ethics Lab Glossary</h2>
-                                        <button onClick={() => setShowGlossary(false)} className="text-2xl">×</button>
-                                    </div>
-                                </div>
-                                <div className="p-6 space-y-6">
-                                    {Object.entries(glossary).map(([key, entry]) => (
-                                        <div key={key} className="border-l-4 border-blue-500 pl-4">
-                                            <h3 className="text-lg font-bold text-gray-800 mb-2">{entry.term}</h3>
-                                            <p className="text-gray-700 mb-2">{entry.definition}</p>
-                                            <div className="bg-blue-50 p-3 rounded">
-                                                <p className="text-sm text-gray-700">
-                                                    <strong className="text-blue-700">Example:</strong> {entry.example}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Main Content */}
+                    {/* Content */}
                     <main className="max-w-7xl mx-auto px-4 py-8">
-                        {/* HOME */}
-                        {page === 'home' && (
-                            <div className="max-w-4xl mx-auto">
-                                <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg p-8 mb-8">
-                                    <h1 className="text-4xl font-bold mb-4">Ethics Lab - Enhanced Edition</h1>
-                                    <p className="text-xl">Now with AI Tutor, Glossary, and Framework-Aware Simulations!</p>
-                                </div>
-
-                                <div className="grid md:grid-cols-2 gap-6 mb-8">
-                                    <div className="bg-white rounded-lg shadow-md p-6">
-                                        <h2 className="text-2xl font-semibold mb-3 text-gray-800">🆕 New Features</h2>
-                                        <ul className="space-y-2 text-sm">
-                                            <li className="flex items-start">
-                                                <span className="text-purple-500 mr-2">🤖</span>
-                                                <span><strong>AI Tutor:</strong> Ask questions anytime (bottom right button)</span>
-                                            </li>
-                                            <li className="flex items-start">
-                                                <span className="text-blue-500 mr-2">📖</span>
-                                                <span><strong>Glossary:</strong> Hover over underlined terms or click Glossary button</span>
-                                            </li>
-                                            <li className="flex items-start">
-                                                <span className="text-green-500 mr-2">📊</span>
-                                                <span><strong>Framework-Aware Simulations:</strong> See how different frameworks interact</span>
-                                            </li>
-                                            <li className="flex items-start">
-                                                <span className="text-orange-500 mr-2">👥</span>
-                                                <span><strong>Agent Differentiation:</strong> Each group maintains distinct identity</span>
-                                            </li>
-                                        </ul>
-                                    </div>
-
-                                    <div className="bg-white rounded-lg shadow-md p-6">
-                                        <h2 className="text-2xl font-semibold mb-3 text-gray-800">💡 Key Concepts</h2>
-                                        <div className="space-y-2 text-sm">
-                                            <p>
-                                                <GlossaryTerm term="I">Protocol Complexity (I)</GlossaryTerm>: Rules create friction
-                                            </p>
-                                            <p>
-                                                <GlossaryTerm term="epsilon">Tolerance (ε)</GlossaryTerm>: Welcoming difference
-                                            </p>
-                                            <p>
-                                                <GlossaryTerm term="ATCF">ATCF</GlossaryTerm>: Maintaining authentic identity
-                                            </p>
-                                            <p>
-                                                <GlossaryTerm term="functional equivalence">Functional Equivalence</GlossaryTerm>: The key insight
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="bg-gradient-to-r from-green-50 to-blue-50 rounded-lg p-6">
-                                    <h2 className="text-2xl font-semibold mb-3 text-gray-800">🎯 Try the Enhanced Demo</h2>
-                                    <p className="text-gray-700 mb-4">
-                                        See the Green Belt Movement with REAL differentiated agents - each with different frameworks, 
-                                        motivations, and reasoning styles. Watch how they maintain authentic identities while coordinating!
-                                    </p>
-                                    <button onClick={() => handleSelectScenario(enhancedGreenBeltScenario)}
-                                            className="bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 font-semibold">
-                                        Run Enhanced Scenario
-                                    </button>
-                                </div>
-                            </div>
-                        )}
-
-                        {/* ENHANCED DEMO PAGE */}
-                        {page === 'enhanced-demo' && (
-                            <div>
-                                <h1 className="text-3xl font-bold text-gray-800 mb-2">Enhanced Green Belt Movement</h1>
-                                <p className="text-gray-600 mb-6">See how DIFFERENT frameworks coordinate through functional equivalence</p>
-
-                                <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6">
-                                    <h3 className="font-semibold text-yellow-800 mb-2">📚 Pedagogical Notes:</h3>
-                                    <ul className="text-sm text-yellow-700 space-y-1">
-                                        {enhancedGreenBeltScenario.pedagogicalNotes.map((note, idx) => (
-                                            <li key={idx}>• {note}</li>
-                                        ))}
-                                    </ul>
-                                </div>
-
-                                <div className="grid md:grid-cols-4 gap-4 mb-6">
-                                    {enhancedGreenBeltScenario.agents.map((agent, idx) => (
-                                        <div key={idx} className="bg-white rounded-lg shadow-md p-4 border-l-4" style={{borderColor: agent.color}}>
-                                            <h3 className="font-bold text-gray-800 mb-2">{agent.name}</h3>
-                                            <div className="space-y-2 text-sm">
-                                                <p>
-                                                    <span className="font-semibold text-gray-700">Framework:</span>
-                                                    <br/><span className="text-gray-600">{agent.framework}</span>
-                                                </p>
-                                                <p>
-                                                    <span className="font-semibold text-gray-700">Motivation:</span>
-                                                    <br/><span className="text-gray-600">{agent.motivation}</span>
-                                                </p>
-                                                <p>
-                                                    <span className="font-semibold text-gray-700">Reasoning:</span>
-                                                    <br/><span className="text-gray-600 italic text-xs">{agent.reasoning}</span>
-                                                </p>
-                                                <p>
-                                                    <span className="font-semibold text-gray-700">Decision Style:</span>
-                                                    <br/><span className="text-gray-600 text-xs">{agent.decisionStyle}</span>
-                                                </p>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-
-                                <button onClick={() => handleSelectScenario(enhancedGreenBeltScenario)}
-                                        className="w-full bg-purple-600 text-white py-4 rounded-lg hover:bg-purple-700 font-bold text-lg mb-6">
-                                    Run Enhanced Simulation →
-                                </button>
-
-                                <div className="bg-blue-50 rounded-lg p-6">
-                                    <h3 className="text-lg font-semibold text-gray-800 mb-3">🔍 What to Watch For:</h3>
-                                    <div className="grid md:grid-cols-2 gap-4 text-sm">
-                                        <div>
-                                            <p className="font-semibold text-blue-800 mb-2">Try LOW I (0.01) + HIGH ε (0.40):</p>
-                                            <ul className="text-gray-700 space-y-1">
-                                                <li>• All groups maintain high ATCF</li>
-                                                <li>• Success rate is high</li>
-                                                <li>• Different colors stay strong</li>
-                                                <li>• This is functional equivalence!</li>
-                                            </ul>
-                                        </div>
-                                        <div>
-                                            <p className="font-semibold text-red-800 mb-2">Try HIGH I (0.4) + LOW ε (0.15):</p>
-                                            <ul className="text-gray-700 space-y-1">
-                                                <li>• ATCF drops (especially Care Ethics)</li>
-                                                <li>• Success rate declines</li>
-                                                <li>• Groups feel compromised</li>
-                                                <li>• Diversity becomes friction</li>
-                                            </ul>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        {/* SIMULATOR PAGE */}
-                        {page === 'simulator' && (
-                            <div>
-                                {!scenario ? (
-                                    <div className="max-w-4xl mx-auto text-center py-12">
-                                        <div className="text-6xl mb-4">🎭</div>
-                                        <h2 className="text-2xl font-bold text-gray-800 mb-4">No Scenario Selected</h2>
-                                        <button onClick={() => handleNavigate('enhanced-demo')} 
-                                                className="bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700">
-                                            Try Enhanced Scenario
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <div>
-                                        <button onClick={() => handleNavigate('enhanced-demo')} 
-                                                className="text-blue-600 hover:text-blue-800 mb-4">
-                                            ← Back
-                                        </button>
-                                        <h1 className="text-3xl font-bold text-gray-800 mb-2">{scenario.title}</h1>
-                                        <p className="text-gray-600 mb-6">{scenario.period}</p>
-                                        
-                                        <div className="grid lg:grid-cols-3 gap-6">
-                                            <div className="bg-white rounded-lg shadow-md p-6">
-                                                <h2 className="text-xl font-semibold text-gray-800 mb-4">Controls</h2>
-                                                <div className="mb-4 p-3 bg-blue-50 rounded">
-                                                    <p className="text-sm font-semibold text-blue-800 mb-1">Task:</p>
-                                                    <p className="text-sm text-gray-700">{scenario.task.description}</p>
-                                                </div>
-                                                <div className="space-y-6">
-                                                    <div>
-                                                        <label className="block text-sm font-semibold text-gray-700 mb-2">
-                                                            <GlossaryTerm term="I">Protocol Complexity (I)</GlossaryTerm>: {I.toFixed(2)}
-                                                        </label>
-                                                        <input type="range" min="0" max="1" step="0.05" value={I}
-                                                               onChange={(e) => setI(parseFloat(e.target.value))}
-                                                               className="w-full" />
-                                                    </div>
-                                                    <div>
-                                                        <label className="block text-sm font-semibold text-gray-700 mb-2">
-                                                            <GlossaryTerm term="epsilon">Tolerance (ε)</GlossaryTerm>: {epsilon.toFixed(2)}
-                                                        </label>
-                                                        <input type="range" min="0" max="1" step="0.05" value={epsilon}
-                                                               onChange={(e) => setEpsilon(parseFloat(e.target.value))}
-                                                               className="w-full" />
-                                                    </div>
-                                                    <button onClick={handleRunSimulation} disabled={isRunning}
-                                                            className={`w-full py-3 rounded-lg font-semibold ${
-                                                                isRunning 
-                                                                ? 'bg-gray-400 cursor-not-allowed' 
-                                                                : 'bg-blue-600 hover:bg-blue-700'
-                                                            } text-white`}>
-                                                        {isRunning ? 'Running...' : 'Run Simulation'}
-                                                    </button>
-                                                </div>
-                                            </div>
-
-                                            <div className="lg:col-span-2">
-                                                {!results ? (
-                                                    <div className="bg-white rounded-lg shadow-md p-12 text-center">
-                                                        <div className="text-6xl mb-4">⚙️</div>
-                                                        <h3 className="text-xl font-semibold text-gray-800 mb-2">Ready to Simulate</h3>
-                                                        <p className="text-gray-600">Adjust parameters and run</p>
-                                                    </div>
-                                                ) : (
-                                                    <div className="space-y-6">
-                                                        <div className="bg-white rounded-lg shadow-md p-6">
-                                                            <h3 className="text-xl font-semibold text-gray-800 mb-4">Summary Statistics</h3>
-                                                            <div className="grid grid-cols-3 gap-4">
-                                                                <div className="text-center p-4 bg-blue-50 rounded-lg">
-                                                                    <p className="text-3xl font-bold text-blue-600">
-                                                                        {results.summary.avgSuccessRate.toFixed(0)}%
-                                                                    </p>
-                                                                    <p className="text-sm text-gray-600 mt-1">Success</p>
-                                                                </div>
-                                                                <div className="text-center p-4 bg-green-50 rounded-lg">
-                                                                    <p className="text-3xl font-bold text-green-600">
-                                                                        {(results.summary.avgFinalATCF * 100).toFixed(0)}%
-                                                                    </p>
-                                                                    <p className="text-sm text-gray-600 mt-1">ATCF</p>
-                                                                </div>
-                                                                <div className="text-center p-4 bg-purple-50 rounded-lg">
-                                                                    <p className="text-3xl font-bold text-purple-600">
-                                                                        {results.summary.robustness.toFixed(0)}%
-                                                                    </p>
-                                                                    <p className="text-sm text-gray-600 mt-1">Robust</p>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-
-                                                        <div className="bg-white rounded-lg shadow-md p-6">
-                                                            <EnhancedChart 
-                                                                data={results.timeSeriesData} 
-                                                                agentTimeSeries={results.agentTimeSeries}
-                                                                title="Performance Over Time" 
-                                                            />
-                                                        </div>
-
-                                                        <div className="bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg p-6">
-                                                            <h3 className="text-lg font-semibold text-gray-800 mb-2">🎯 Learning Goal</h3>
-                                                            <p className="text-gray-700">{scenario.learningGoal}</p>
-                                                        </div>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        )}
+                        <div className="fade-in">
+                            {currentSection === 'intro' && (
+                                <IntroSection 
+                                    onComplete={() => markComplete('intro')}
+                                    onNext={() => setCurrentSection('levels')}
+                                />
+                            )}
+                            {currentSection === 'levels' && (
+                                <FourLevelsSection 
+                                    onComplete={() => markComplete('levels')}
+                                    onNext={() => setCurrentSection('examples')}
+                                />
+                            )}
+                            {currentSection === 'examples' && (
+                                <ResearchExamplesSection 
+                                    onComplete={() => markComplete('examples')}
+                                    onNext={() => setCurrentSection('abcd')}
+                                />
+                            )}
+                            {currentSection === 'abcd' && (
+                                <ABCDSection 
+                                    onComplete={() => markComplete('abcd')}
+                                    onNext={() => setCurrentSection('quiz')}
+                                />
+                            )}
+                            {currentSection === 'quiz' && (
+                                <QuizSection 
+                                    answers={quizAnswers}
+                                    setAnswers={setQuizAnswers}
+                                    showResults={showResults}
+                                    setShowResults={setShowResults}
+                                    onComplete={() => markComplete('quiz')}
+                                />
+                            )}
+                        </div>
                     </main>
 
+                    {/* Footer */}
                     <footer className="bg-gray-800 text-white mt-16 py-8">
                         <div className="max-w-7xl mx-auto px-4 text-center">
-                            <p className="text-gray-400 text-sm">
-                                © 2025 Ethics Lab Enhanced Edition - Now with AI Tutor! 
-                                <br/>Click the 🤖 button to ask questions anytime.
-                            </p>
+                            <p className="text-lg font-semibold mb-2">Ethical Design Framework</p>
+                            <p className="text-sm opacity-80">Based on research by Michael Levin, Robert Sapolsky, David Graeber & David Wengrow</p>
+                            <button
+                                onClick={() => {
+                                    const confirmed = confirm('This will reset all your progress. Are you sure?');
+                                    if (confirmed) {
+                                        localStorage.removeItem('ethicsModule1Progress');
+                                        setCompletedSections(new Set());
+                                        setQuizAnswers({});
+                                        setShowResults(false);
+                                        setCurrentSection('intro');
+                                    }
+                                }}
+                                className="mt-4 px-4 py-2 bg-red-600 hover:bg-red-700 rounded text-sm transition-colors"
+                            >
+                                Reset Progress
+                            </button>
                         </div>
                     </footer>
                 </div>
             );
         }
 
-        const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(<App />);
+        // Introduction Section
+        function IntroSection({ onComplete, onNext }) {
+            useEffect(() => {
+                onComplete();
+            }, []);
+
+            return (
+                <div className="space-y-6">
+                    <div className="bg-white rounded-lg shadow-lg p-8">
+                        <h2 className="text-3xl font-bold text-gray-900 mb-4">Welcome to Ethical Design</h2>
+                        <div className="prose prose-lg max-w-none">
+                            <p className="text-xl text-gray-700 leading-relaxed mb-6">
+                                Most ethical problems aren't really about bad people or wrong values. 
+                                They're about <strong>context problems</strong>—situations where good people's 
+                                capacities for ethical behavior are suppressed or never unlocked.
+                            </p>
+                            
+                            <div className="bg-purple-50 border-l-4 border-purple-500 p-6 my-6">
+                                <h3 className="text-xl font-semibold text-purple-900 mb-2">The Core Insight</h3>
+                                <p className="text-gray-700">
+                                    Three research programs—studying cells, societies, and everything in between—have 
+                                    converged on a profound truth: <strong>agency is distributed across scales and can 
+                                    be reprogrammed by writing to the right control layers.</strong>
+                                </p>
+                            </div>
+
+                            <h3 className="text-2xl font-semibold text-gray-900 mt-8 mb-4">What You'll Learn</h3>
+                            <div className="grid md:grid-cols-2 gap-4">
+                                <div className="bg-blue-50 p-4 rounded-lg">
+                                    <h4 className="font-semibold text-blue-900 mb-2">🔍 Diagnostic Framework</h4>
+                                    <p className="text-sm text-gray-700">
+                                        How to identify whether an ethical problem is about capacities, 
+                                        capabilities, constructors, or meta-constructors
+                                    </p>
+                                </div>
+                                <div className="bg-green-50 p-4 rounded-lg">
+                                    <h4 className="font-semibold text-green-900 mb-2">🔬 Research Grounding</h4>
+                                    <p className="text-sm text-gray-700">
+                                        Examples from biology (Levin), social physiology (Sapolsky), 
+                                        and archaeology (Graeber & Wengrow)
+                                    </p>
+                                </div>
+                                <div className="bg-yellow-50 p-4 rounded-lg">
+                                    <h4 className="font-semibold text-yellow-900 mb-2">🎯 Design Thinking</h4>
+                                    <p className="text-sm text-gray-700">
+                                        How to design interventions at the right level—context, 
+                                        specification, institutionalization, or learning systems
+                                    </p>
+                                </div>
+                                <div className="bg-purple-50 p-4 rounded-lg">
+                                    <h4 className="font-semibold text-purple-900 mb-2">🧩 Integration</h4>
+                                    <p className="text-sm text-gray-700">
+                                        The A-B-C-D framework: Agency, Beauty/Awe, Context/Contingency, Dynamics
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="bg-gray-100 p-6 rounded-lg mt-8">
+                                <h3 className="text-xl font-semibold text-gray-900 mb-3">Why This Matters for Ethics</h3>
+                                <p className="text-gray-700 mb-4">
+                                    Traditional ethics focuses on <em>what</em> we should do and <em>why</em>. 
+                                    This framework adds <strong>how</strong>—how to diagnose ethical problems 
+                                    systematically and design contexts that enable ethical behavior.
+                                </p>
+                                <p className="text-gray-700">
+                                    Instead of asking "Who's wrong?" we ask: "What's the system problem, and 
+                                    at what level can we intervene most effectively?"
+                                </p>
+                            </div>
+                        </div>
+
+                        <button
+                            onClick={onNext}
+                            className="mt-8 px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition-colors interactive-btn"
+                        >
+                            Begin Learning →
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        // Four Levels Section
+        function FourLevelsSection({ onComplete, onNext }) {
+            const [selectedLevel, setSelectedLevel] = useState(null);
+            const [showScenario, setShowScenario] = useState(false);
+            const [scenarioAnswer, setScenarioAnswer] = useState(null);
+
+            const levels = [
+                {
+                    id: 'capacity',
+                    title: 'CAPACITY',
+                    subtitle: 'Latent Potential',
+                    question: "What's latent but suppressed?",
+                    color: 'blue',
+                    description: 'Intrinsic competencies that exist but aren\'t currently expressed due to context.',
+                    characteristics: [
+                        'Universal or near-universal in agents',
+                        'Context-gated—require specific conditions to activate',
+                        'Often invisible until unlocked',
+                        'Distributed across scales (cellular, individual, social)'
+                    ],
+                    examples: [
+                        'People have capacity for empathy, but chronic stress suppresses it',
+                        'Organizations have capacity for transparency, but hierarchical structures prevent expression',
+                        'Frog cells have capacity to form eyes anywhere—if voltage pattern is right'
+                    ],
+                    icon: '💎'
+                },
+                {
+                    id: 'capability',
+                    title: 'CAPABILITY',
+                    subtitle: 'Reliable Function',
+                    question: "What's reliably performed?",
+                    color: 'green',
+                    description: 'Operationalized competencies that agents can reliably perform and that enable coordination.',
+                    characteristics: [
+                        'Observable and specifiable',
+                        'Consistently available, not sporadic',
+                        'Coordination-enabling',
+                        'Substrate-independent—different paths to same function'
+                    ],
+                    examples: [
+                        'Reliable capability for conflict resolution in a trained mediator',
+                        'Reliable due process in an institutionalized legal system',
+                        'Tissue reliably forms functional eyes when bioelectric context is right'
+                    ],
+                    icon: '⚙️'
+                },
+                {
+                    id: 'constructor',
+                    title: 'CONSTRUCTOR',
+                    subtitle: 'Persistent Transformation',
+                    question: "What repeatedly produces outcomes?",
+                    color: 'purple',
+                    description: 'Systems that repeatedly produce specific transformations and maintain the ability to do so.',
+                    characteristics: [
+                        'Repeatable across multiple uses',
+                        'Robust—survives perturbations',
+                        'Memory-bearing—maintains specifications',
+                        'Compositional—can combine with other constructors'
+                    ],
+                    examples: [
+                        'Constitutional due process that works repeatedly across changing personnel',
+                        'Planaria regenerating proper body plan after every injury',
+                        'Cultural norms that persist as group membership changes'
+                    ],
+                    icon: '🏗️'
+                },
+                {
+                    id: 'meta-constructor',
+                    title: 'META-CONSTRUCTOR',
+                    subtitle: 'Self-Improvement',
+                    question: "Can it improve itself?",
+                    color: 'red',
+                    description: 'Systems that can examine and modify their own transformation processes while maintaining coherence.',
+                    characteristics: [
+                        'Self-reflective—can observe own functioning',
+                        'Self-modifying—can change own processes',
+                        'Coherence-maintaining—changes preserve identity',
+                        'Adaptive—improves performance over time'
+                    ],
+                    examples: [
+                        'Democratic systems with constitutional amendment processes',
+                        'Organizations with built-in review and revision mechanisms',
+                        'Individuals who can examine their ethical frameworks and deliberately improve'
+                    ],
+                    icon: '🔄'
+                }
+            ];
+
+            const scenario = {
+                question: "Healthcare workers at a hospital are showing reduced compassion and empathy with patients. What level is this problem?",
+                options: [
+                    {
+                        id: 'A',
+                        text: "Capability gap—they never learned empathy skills",
+                        correct: false,
+                        feedback: "Not quite. These are healthcare workers who entered the field specifically because of their compassion. They have the capacity for empathy—something is suppressing it."
+                    },
+                    {
+                        id: 'B',
+                        text: "Capacity suppression—chronic stress is preventing empathy expression",
+                        correct: true,
+                        feedback: "Correct! The workers have the latent capacity for empathy (that's why they became healthcare workers), but chronic stress, impossible workloads, and moral injury are suppressing this capacity. The intervention should focus on context redesign, not training."
+                    },
+                    {
+                        id: 'C',
+                        text: "Constructor failure—empathy practices don't persist",
+                        correct: false,
+                        feedback: "Not the primary issue. The problem isn't that empathy practices fail to institutionalize—it's that the contextual conditions make it impossible to express empathy consistently."
+                    },
+                    {
+                        id: 'D',
+                        text: "Meta-constructor issue—the system can't improve itself",
+                        correct: false,
+                        feedback: "While the hospital might lack self-improvement mechanisms, that's not the core problem here. First we need to address why empathy is being suppressed before we worry about continuous improvement."
+                    }
+                ]
+            };
+
+            return (
+                <div className="space-y-8">
+                    <div className="bg-white rounded-lg shadow-lg p-8">
+                        <h2 className="text-3xl font-bold text-gray-900 mb-4">The Four-Level Diagnostic Model</h2>
+                        <p className="text-lg text-gray-700 mb-8">
+                            Click each level to explore its definition, characteristics, and examples. 
+                            This progression helps you diagnose where ethical problems originate and where to intervene.
+                        </p>
+
+                        {/* Visual Progression */}
+                        <div className="mb-12 relative">
+                            <div className="flex flex-col space-y-4">
+                                {levels.map((level, index) => (
+                                    <div key={level.id}>
+                                        <button
+                                            onClick={() => setSelectedLevel(level.id)}
+                                            className={`w-full text-left p-6 rounded-lg border-2 transition-all level-card ${
+                                                selectedLevel === level.id 
+                                                    ? `border-${level.color}-500 bg-${level.color}-50` 
+                                                    : 'border-gray-200 hover:border-gray-300'
+                                            }`}
+                                        >
+                                            <div className="flex items-center justify-between">
+                                                <div className="flex items-center space-x-4">
+                                                    <span className="text-4xl">{level.icon}</span>
+                                                    <div>
+                                                        <h3 className="text-2xl font-bold text-gray-900">{level.title}</h3>
+                                                        <p className="text-sm text-gray-600">{level.subtitle}</p>
+                                                        <p className="text-lg text-purple-600 mt-1 italic">{level.question}</p>
+                                                    </div>
+                                                </div>
+                                                <span className="text-gray-400">
+                                                    {selectedLevel === level.id ? '▼' : '▶'}
+                                                </span>
+                                            </div>
+                                        </button>
+
+                                        {selectedLevel === level.id && (
+                                            <div className="mt-4 p-6 bg-gray-50 rounded-lg">
+                                                <p className="text-lg text-gray-700 mb-4">{level.description}</p>
+                                                
+                                                <h4 className="font-semibold text-gray-900 mb-2">Key Characteristics:</h4>
+                                                <ul className="list-disc list-inside space-y-1 mb-4">
+                                                    {level.characteristics.map((char, i) => (
+                                                        <li key={i} className="text-gray-700">{char}</li>
+                                                    ))}
+                                                </ul>
+
+                                                <h4 className="font-semibold text-gray-900 mb-2">Examples:</h4>
+                                                <ul className="space-y-2">
+                                                    {level.examples.map((ex, i) => (
+                                                        <li key={i} className="text-gray-700 bg-white p-3 rounded border-l-4 border-purple-500">
+                                                            {ex}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
+
+                                        {index < levels.length - 1 && (
+                                            <div className="flex justify-center my-2">
+                                                <div className="text-3xl text-purple-500 arrow-animate">↓</div>
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Practice Scenario */}
+                        <div className="bg-purple-50 border-2 border-purple-200 rounded-lg p-6">
+                            <h3 className="text-2xl font-bold text-purple-900 mb-4">Practice: Identify the Level</h3>
+                            {!showScenario ? (
+                                <button
+                                    onClick={() => setShowScenario(true)}
+                                    className="px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition-colors interactive-btn"
+                                >
+                                    Try a Practice Scenario
+                                </button>
+                            ) : (
+                                <div>
+                                    <p className="text-lg text-gray-800 mb-6 font-medium">{scenario.question}</p>
+                                    <div className="space-y-3">
+                                        {scenario.options.map(option => (
+                                            <button
+                                                key={option.id}
+                                                onClick={() => setScenarioAnswer(option.id)}
+                                                className={`w-full text-left p-4 rounded-lg border-2 quiz-option ${
+                                                    scenarioAnswer === option.id
+                                                        ? option.correct
+                                                            ? 'correct'
+                                                            : 'incorrect'
+                                                        : 'border-gray-300'
+                                                }`}
+                                                disabled={scenarioAnswer !== null}
+                                            >
+                                                <div className="flex items-start">
+                                                    <span className="font-bold mr-3">{option.id}.</span>
+                                                    <div className="flex-1">
+                                                        <p className="text-gray-800">{option.text}</p>
+                                                        {scenarioAnswer === option.id && (
+                                                            <p className={`mt-2 text-sm ${option.correct ? 'text-green-700' : 'text-red-700'}`}>
+                                                                {option.feedback}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </button>
+                                        ))}
+                                    </div>
+                                    {scenarioAnswer && (
+                                        <button
+                                            onClick={() => {
+                                                setShowScenario(false);
+                                                setScenarioAnswer(null);
+                                            }}
+                                            className="mt-4 px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-colors"
+                                        >
+                                            Try Another Scenario (Reset)
+                                        </button>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+
+                        <button
+                            onClick={() => {
+                                onComplete();
+                                onNext();
+                            }}
+                            className="mt-8 px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition-colors interactive-btn"
+                        >
+                            Continue to Research Examples →
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        // Research Examples Section
+        function ResearchExamplesSection({ onComplete, onNext }) {
+            const [activeTab, setActiveTab] = useState('levin');
+            const [interactiveValue, setInteractiveValue] = useState(50);
+
+            const researchers = {
+                levin: {
+                    name: 'Michael Levin',
+                    field: 'Developmental Biology',
+                    institution: 'Tufts University',
+                    icon: '🔬',
+                    color: 'blue',
+                    keyInsight: 'Same cells, different outcomes based on bioelectric context',
+                    examples: [
+                        {
+                            title: 'Voltage-Induced Eyes',
+                            description: 'By altering membrane voltage (Vmem) in specific tissue regions, Levin\'s lab induced complete, functional eyes in locations that never normally develop eyes—on the gut, on the tail, anywhere they wrote the right voltage pattern.',
+                            lesson: 'Tissues have goal-directed competence. The cells coordinated to build an eye because the bioelectric pattern—functioning like software—instructed them to, even though DNA hadn\'t changed.',
+                            level: 'Shows capacity unlocking through context design'
+                        },
+                        {
+                            title: 'Two-Headed Planaria',
+                            description: 'Brief gap-junction blockade during regeneration permanently reprogrammed worms to grow two heads instead of one—and maintain this new body plan forever through subsequent regenerations, despite normal genomes.',
+                            lesson: 'Anatomical "memory" exists in physiological networks. Brief interventions at control layers can rewrite persistent set-points, creating new constructors.',
+                            level: 'Shows constructor-level reprogramming'
+                        },
+                        {
+                            title: 'Xenobots',
+                            description: 'Cells removed from frog embryos and reassembled into AI-designed body plans spontaneously exhibited locomotion, cargo transport, and novel self-replication—behaviors the source organism never evolved.',
+                            lesson: 'Morphology itself computes. The same cellular capacities express radically different capabilities when reconfigured—proving that latent potential vastly exceeds current expression.',
+                            level: 'Shows capacity far exceeding realized capability'
+                        }
+                    ],
+                    interactive: {
+                        title: 'Bioelectric Control Demo',
+                        description: 'Adjust the "voltage pattern" to see how the same cells could form different structures:',
+                        labels: ['Depolarized (Tumor-like)', 'Normal', 'Hyperpolarized (Organized)'],
+                        outcomes: [
+                            'At low voltage: Cells lose coordination, may become tumor-like',
+                            'At normal voltage: Standard tissue formation',
+                            'At high voltage: Enhanced coordination, can form complex organs like eyes'
+                        ]
+                    }
+                },
+                sapolsky: {
+                    name: 'Robert Sapolsky',
+                    field: 'Behavioral Biology & Neuroendocrinology',
+                    institution: 'Stanford University',
+                    icon: '🐒',
+                    color: 'green',
+                    keyInsight: 'Social context writes directly to physiology and behavior',
+                    examples: [
+                        {
+                            title: 'Rank, Stress, and Health',
+                            description: 'Thirty years tracking wild baboons revealed that stress physiology depends not just on rank but on rank stability, social support, and coping style. Subordinate males with strong coalitions had better health than isolated dominant males.',
+                            lesson: 'Social context determines individual capability. The "same" baboon shows different capacities in different social structures—proving context gates agency.',
+                            level: 'Shows how context unlocks or suppresses capacities'
+                        },
+                        {
+                            title: 'The Pacific Troop',
+                            description: 'After a TB outbreak killed the most aggressive males, the remaining troop developed a low-aggression, high-affiliation culture that persisted as new males immigrated—transmitted through socialization, not genetics.',
+                            lesson: 'Culture is a constructor. Group-level norms create stable patterns that persist across membership changes, shaping individual physiology and behavior.',
+                            level: 'Shows constructor-level cultural transmission'
+                        },
+                        {
+                            title: 'Stress Damages the Hippocampus',
+                            description: 'Implanting cortisol pellets in monkey hippocampus caused preferential neurodegeneration—proving chronic stress hormones physically damage brain structures essential for memory and context.',
+                            lesson: 'Chronic stress degrades temporal coherence at the biological level. This explains why sustained adverse conditions impair meta-constructor capacity—the ability to reflect and change.',
+                            level: 'Shows biological mechanism of capacity degradation'
+                        }
+                    ],
+                    interactive: {
+                        title: 'Social Stress Pathway',
+                        description: 'See how social position affects biology and capability:',
+                        labels: ['Unstable Low Rank', 'Stable Position', 'Supported Low Rank'],
+                        outcomes: [
+                            'Chronic stress → High cortisol → Hippocampal damage → Impaired coping',
+                            'Predictability → Normal cortisol → Healthy brain → Good coping',
+                            'Coalition support → Buffered stress → Protected brain → Strong coping'
+                        ]
+                    }
+                },
+                graeber: {
+                    name: 'David Graeber & David Wengrow',
+                    field: 'Archaeology & Anthropology',
+                    institution: 'Multiple Institutions',
+                    icon: '🏛️',
+                    color: 'purple',
+                    keyInsight: 'Political forms are chosen and reversible, not evolutionary destiny',
+                    examples: [
+                        {
+                            title: 'Cities Without Kings',
+                            description: 'Indus Valley cities (2600-1900 BCE) showed sophisticated urban planning, standardized measures, and public infrastructure—but no palaces, royal tombs, or kingly iconography. Large-scale coordination without centralized coercion.',
+                            lesson: 'Urban scale doesn\'t require autocracy. Standardization and public goods provision can coordinate thousands without hierarchy—disproving the "complexity requires kings" assumption.',
+                            level: 'Shows alternative constructors for large-scale coordination'
+                        },
+                        {
+                            title: 'Seasonal Sovereignty',
+                            description: 'Many societies practiced seasonal alternation: hierarchical ritual leadership during winter aggregations, egalitarian councils during summer dispersion. Political forms switched annually by design.',
+                            lesson: 'Governance is configurable technology. Communities can prototype, test, and switch between institutional modes—demonstrating meta-constructor capacity at the social level.',
+                            level: 'Shows meta-constructor capacity through institutional flexibility'
+                        },
+                        {
+                            title: 'The Three Freedoms',
+                            description: 'Graeber & Wengrow propose diagnostic metrics: freedom to move, freedom to disobey, freedom to reconfigure social arrangements. Many prehistoric societies safeguarded these; loss of any subset correlates with durable hierarchy.',
+                            lesson: 'Freedoms are measurable capabilities, not just ideals. Institutional design either enables or constrains these capabilities, determining what\'s possible for individuals and groups.',
+                            level: 'Shows capability-based institutional analysis'
+                        }
+                    ],
+                    interactive: {
+                        title: 'Institutional Forms Timeline',
+                        description: 'Explore how societies moved between governance modes:',
+                        labels: ['Coercive Hierarchy', 'Mixed/Seasonal', 'Council-Based'],
+                        outcomes: [
+                            'Limited freedoms → Concentrated power → Low reconfiguration capacity',
+                            'Alternating forms → Preserved freedoms → Experimental capability',
+                            'Strong freedoms → Distributed authority → High meta-constructor capacity'
+                        ]
+                    }
+                }
+            };
+
+            const currentResearcher = researchers[activeTab];
+
+            return (
+                <div className="space-y-8">
+                    <div className="bg-white rounded-lg shadow-lg p-8">
+                        <h2 className="text-3xl font-bold text-gray-900 mb-4">Three Research Windows</h2>
+                        <p className="text-lg text-gray-700 mb-8">
+                            These three research programs, studying completely different phenomena, 
+                            converged on the same insight: agency is distributed and can be reprogrammed 
+                            by writing to the right control layers.
+                        </p>
+
+                        {/* Tabs */}
+                        <div className="flex border-b mb-6 overflow-x-auto">
+                            {Object.entries(researchers).map(([key, researcher]) => (
+                                <button
+                                    key={key}
+                                    onClick={() => setActiveTab(key)}
+                                    className={`flex items-center space-x-2 px-6 py-3 border-b-2 transition-all whitespace-nowrap ${
+                                        activeTab === key 
+                                            ? `border-${researcher.color}-500 text-${researcher.color}-600 font-semibold`
+                                            : 'border-transparent text-gray-600 hover:text-gray-900'
+                                    }`}
+                                >
+                                    <span className="text-2xl">{researcher.icon}</span>
+                                    <span>{researcher.name}</span>
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* Content */}
+                        <div className="space-y-6">
+                            {/* Researcher Info */}
+                            <div className={`bg-${currentResearcher.color}-50 border-l-4 border-${currentResearcher.color}-500 p-6 rounded`}>
+                                <div className="flex items-start space-x-4">
+                                    <span className="text-5xl">{currentResearcher.icon}</span>
+                                    <div className="flex-1">
+                                        <h3 className="text-2xl font-bold text-gray-900">{currentResearcher.name}</h3>
+                                        <p className="text-gray-600">{currentResearcher.field}</p>
+                                        <p className="text-sm text-gray-500">{currentResearcher.institution}</p>
+                                        <div className="mt-3 p-3 bg-white rounded">
+                                            <p className="font-semibold text-gray-800">Key Insight:</p>
+                                            <p className="text-lg text-gray-700 italic">"{currentResearcher.keyInsight}"</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Examples */}
+                            <div className="space-y-4">
+                                {currentResearcher.examples.map((example, index) => (
+                                    <div key={index} className="bg-gray-50 rounded-lg p-6 card-hover">
+                                        <h4 className="text-xl font-bold text-gray-900 mb-2">{example.title}</h4>
+                                        <p className="text-gray-700 mb-3">{example.description}</p>
+                                        <div className="bg-white p-4 rounded border-l-4 border-purple-500">
+                                            <p className="font-semibold text-purple-900 mb-1">What This Teaches:</p>
+                                            <p className="text-gray-700">{example.lesson}</p>
+                                        </div>
+                                        <div className="mt-2 inline-block px-3 py-1 bg-purple-100 text-purple-800 text-sm rounded-full">
+                                            {example.level}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Interactive Element */}
+                            <div className="bg-gradient-to-br from-purple-100 to-purple-50 rounded-lg p-6 border-2 border-purple-200">
+                                <h4 className="text-xl font-bold text-purple-900 mb-3">
+                                    {currentResearcher.interactive.title}
+                                </h4>
+                                <p className="text-gray-700 mb-4">{currentResearcher.interactive.description}</p>
+                                
+                                <div className="space-y-4">
+                                    <div className="flex items-center space-x-4">
+                                        <span className="text-sm font-medium text-gray-700 w-32">
+                                            {currentResearcher.interactive.labels[0]}
+                                        </span>
+                                        <input
+                                            type="range"
+                                            min="0"
+                                            max="100"
+                                            value={interactiveValue}
+                                            onChange={(e) => setInteractiveValue(Number(e.target.value))}
+                                            className="flex-1"
+                                        />
+                                        <span className="text-sm font-medium text-gray-700 w-32 text-right">
+                                            {currentResearcher.interactive.labels[2]}
+                                        </span>
+                                    </div>
+                                    
+                                    <div className="bg-white p-4 rounded-lg shadow">
+                                        <p className="font-semibold text-gray-900 mb-2">Outcome:</p>
+                                        <p className="text-gray-700">
+                                            {interactiveValue < 33 
+                                                ? currentResearcher.interactive.outcomes[0]
+                                                : interactiveValue < 67
+                                                ? currentResearcher.interactive.outcomes[1]
+                                                : currentResearcher.interactive.outcomes[2]
+                                            }
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button
+                            onClick={() => {
+                                onComplete();
+                                onNext();
+                            }}
+                            className="mt-8 px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition-colors interactive-btn"
+                        >
+                            Continue to A-B-C-D Framework →
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        // A-B-C-D Framework Section
+        function ABCDSection({ onComplete, onNext }) {
+            const [expandedPrinciple, setExpandedPrinciple] = useState(null);
+
+            const principles = [
+                {
+                    id: 'agency',
+                    letter: 'A',
+                    title: 'Agency',
+                    subtitle: 'Distributed Across Scales',
+                    color: 'blue',
+                    icon: '🎯',
+                    description: 'Agency—the capacity for goal-directed, adaptive coordination—is not concentrated in conscious minds or centralized authorities. It\'s distributed across scales and can be enhanced or constrained by design.',
+                    keyPoints: [
+                        'Cells coordinate toward morphological goals (Levin)',
+                        'Individuals navigate hierarchies through coping strategies (Sapolsky)',
+                        'Communities design and switch between institutional forms (Graeber & Wengrow)',
+                        'Agency emerges from temporal coherence, not libertarian free will'
+                    ],
+                    designImplication: 'Don\'t just fix agents—design contexts that unlock latent agency at every scale.',
+                    example: 'Levin\'s xenobots show that cells have far more agency than expressed in intact organisms. Reconfigure the morphology, and new capabilities emerge—same cells, different context, radically different agency.'
+                },
+                {
+                    id: 'beauty',
+                    letter: 'B',
+                    title: 'Beauty / Awe',
+                    subtitle: 'Salience Makes Control Layers Visible',
+                    color: 'yellow',
+                    icon: '✨',
+                    description: 'Beauty and awe aren\'t aesthetic luxuries—they\'re functional mechanisms that drive attention, learning, and perseverance. Making the right patterns legible and compelling changes what becomes possible.',
+                    keyPoints: [
+                        'Voltage-induced eyes make bioelectric control legible (Levin)',
+                        'Hippocampal damage makes stress-biology stakes visceral (Sapolsky)',
+                        'Cities without kings make non-hierarchical scale imaginable (Graeber & Wengrow)',
+                        'Awe directs attention to the right intervention points'
+                    ],
+                    designImplication: 'Create interventions that are not just effective but compelling—that generate "aha!" moments and future pull.',
+                    example: 'Graeber & Wengrow\'s "cities without kings" isn\'t just a historical fact—it\'s a beautiful pattern that creates future pull. "We can coordinate at scale without hierarchy" becomes imaginable, desirable, achievable.'
+                },
+                {
+                    id: 'context',
+                    letter: 'C',
+                    title: 'Context / Contingency',
+                    subtitle: 'Conditions Gate Capabilities',
+                    color: 'green',
+                    icon: '🌍',
+                    description: 'Outcomes aren\'t determined solely by intrinsic qualities—they\'re profoundly shaped by context, which turns out to be designable infrastructure rather than fixed backdrop.',
+                    keyPoints: [
+                        'Same genome, different outcomes based on bioelectric context (Levin)',
+                        'Same individual, different physiology based on social structure (Sapolsky)',
+                        'Same humans, different coordination based on institutional design (Graeber & Wengrow)',
+                        'Context is a control layer we can write to'
+                    ],
+                    designImplication: 'Before changing agents, redesign the context. Most "agent problems" are actually context problems.',
+                    example: 'Sapolsky\'s pacific troop shows context redesign in action: the same species, in the same environment, developed radically different culture after the social structure changed—and that culture persisted, reshaping new arrivals.'
+                },
+                {
+                    id: 'dynamics',
+                    letter: 'D',
+                    title: 'Dynamics',
+                    subtitle: 'Feedbacks, Thresholds, Attractors',
+                    color: 'red',
+                    icon: '🌀',
+                    description: 'Change doesn\'t happen linearly. It happens through dynamic processes: positive feedbacks, threshold effects, state-dependent transitions, and attractor landscapes.',
+                    keyPoints: [
+                        'Brief voltage triggers launch self-sustaining regeneration (Levin)',
+                        'Chronic stress creates degenerative cascades (Sapolsky)',
+                        'Social norms stabilize new cultural attractors (Graeber & Wengrow)',
+                        'Small, well-timed interventions can produce lasting reorganization'
+                    ],
+                    designImplication: 'Look for leverage points—thresholds where brief interventions trigger self-sustaining cascades toward better attractors.',
+                    example: 'Levin\'s 24-hour BioDome treatment triggered months of limb regeneration. The brief intervention hit the right control layer at the right time, unlocking a self-organizing process toward a target morphology.'
+                }
+            ];
+
+            return (
+                <div className="space-y-8">
+                    <div className="bg-white rounded-lg shadow-lg p-8">
+                        <h2 className="text-3xl font-bold text-gray-900 mb-4">The A-B-C-D Framework</h2>
+                        <p className="text-lg text-gray-700 mb-8">
+                            These four principles unify insights from Levin, Sapolsky, and Graeber & Wengrow 
+                            into a practical framework for ethical design.
+                        </p>
+
+                        {/* Principles Grid */}
+                        <div className="grid md:grid-cols-2 gap-6 mb-8">
+                            {principles.map(principle => (
+                                <div key={principle.id} className="space-y-2">
+                                    <button
+                                        onClick={() => setExpandedPrinciple(
+                                            expandedPrinciple === principle.id ? null : principle.id
+                                        )}
+                                        className={`w-full text-left p-6 rounded-lg border-2 transition-all card-hover ${
+                                            expandedPrinciple === principle.id
+                                                ? `border-${principle.color}-500 bg-${principle.color}-50`
+                                                : 'border-gray-200'
+                                        }`}
+                                    >
+                                        <div className="flex items-start justify-between">
+                                            <div className="flex items-start space-x-4">
+                                                <span className="text-4xl">{principle.icon}</span>
+                                                <div>
+                                                    <div className="flex items-center space-x-2 mb-1">
+                                                        <span className={`text-3xl font-bold text-${principle.color}-600`}>
+                                                            {principle.letter}
+                                                        </span>
+                                                        <h3 className="text-2xl font-bold text-gray-900">
+                                                            {principle.title}
+                                                        </h3>
+                                                    </div>
+                                                    <p className="text-gray-600 italic">{principle.subtitle}</p>
+                                                </div>
+                                            </div>
+                                            <span className="text-gray-400">
+                                                {expandedPrinciple === principle.id ? '▼' : '▶'}
+                                            </span>
+                                        </div>
+                                    </button>
+
+                                    {expandedPrinciple === principle.id && (
+                                        <div className="p-6 bg-gray-50 rounded-lg space-y-4">
+                                            <p className="text-gray-700 text-lg">{principle.description}</p>
+
+                                            <div>
+                                                <h4 className="font-semibold text-gray-900 mb-2">Key Points:</h4>
+                                                <ul className="space-y-2">
+                                                    {principle.keyPoints.map((point, i) => (
+                                                        <li key={i} className="flex items-start">
+                                                            <span className="text-purple-500 mr-2">•</span>
+                                                            <span className="text-gray-700">{point}</span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+
+                                            <div className={`bg-${principle.color}-50 p-4 rounded border-l-4 border-${principle.color}-500`}>
+                                                <p className="font-semibold text-gray-900 mb-1">Design Implication:</p>
+                                                <p className="text-gray-700">{principle.designImplication}</p>
+                                            </div>
+
+                                            <div className="bg-white p-4 rounded border border-gray-200">
+                                                <p className="font-semibold text-gray-900 mb-1">Example:</p>
+                                                <p className="text-gray-700">{principle.example}</p>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Integration Box */}
+                        <div className="bg-gradient-to-br from-purple-100 to-purple-50 rounded-lg p-6 border-2 border-purple-200">
+                            <h3 className="text-2xl font-bold text-purple-900 mb-4">How A-B-C-D Work Together</h3>
+                            <div className="space-y-4 text-gray-700">
+                                <p>
+                                    <strong className="text-purple-900">Agency (A)</strong> is distributed and unlockable, 
+                                    but we need <strong className="text-yellow-700">Beauty/Awe (B)</strong> to make the right 
+                                    control layers visible and compelling.
+                                </p>
+                                <p>
+                                    <strong className="text-green-700">Context (C)</strong> determines which capacities 
+                                    become capabilities, while <strong className="text-red-700">Dynamics (D)</strong> shows 
+                                    us how to trigger self-sustaining changes through well-timed interventions.
+                                </p>
+                                <p className="pt-4 border-t border-purple-200 italic">
+                                    Together, these four principles create a unified operating system for ethical design: 
+                                    recognize distributed agency, make patterns beautiful and legible, redesign contexts 
+                                    rather than just agents, and use dynamic leverage points for lasting change.
+                                </p>
+                            </div>
+                        </div>
+
+                        <button
+                            onClick={() => {
+                                onComplete();
+                                onNext();
+                            }}
+                            className="mt-8 px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-semibold transition-colors interactive-btn"
+                        >
+                            Continue to Comprehension Check →
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        // Quiz Section
+        function QuizSection({ answers, setAnswers, showResults, setShowResults, onComplete }) {
+            const questions = [
+                {
+                    id: 'q1',
+                    question: 'A company has a comprehensive ethics code, but employees rarely follow it. The most likely diagnosis is:',
+                    options: [
+                        { id: 'A', text: 'Capability gap—employees don\'t understand the code', correct: false },
+                        { id: 'B', text: 'Capacity suppression—context prevents ethical behavior expression', correct: true },
+                        { id: 'C', text: 'Constructor failure—ethics code needs better enforcement', correct: false },
+                        { id: 'D', text: 'Meta-constructor issue—the code can\'t be revised', correct: false }
+                    ],
+                    explanation: 'This is typically a capacity suppression problem. Employees likely understand ethics (have the capacity), but contextual factors like perverse incentives, time pressure, or hierarchical pressure suppress ethical behavior. The intervention should redesign context, not add more training or enforcement.'
+                },
+                {
+                    id: 'q2',
+                    question: 'According to Levin\'s research, what determines whether cells form an eye vs. other tissue?',
+                    options: [
+                        { id: 'A', text: 'The genetic code in the DNA', correct: false },
+                        { id: 'B', text: 'The bioelectric voltage pattern', correct: true },
+                        { id: 'C', text: 'Random chance', correct: false },
+                        { id: 'D', text: 'The location in the body', correct: false }
+                    ],
+                    explanation: 'Levin showed that bioelectric patterns (membrane voltage) act as a control layer that determines what tissues build, independent of DNA changes. Same genome, different voltage patterns, different structures—demonstrating that context (bioelectric environment) unlocks different capacities.'
+                },
+                {
+                    id: 'q3',
+                    question: 'Sapolsky\'s "pacific troop" demonstrates which principle?',
+                    options: [
+                        { id: 'A', text: 'Genetics determine behavior', correct: false },
+                        { id: 'B', text: 'Culture is a constructor that persists across membership changes', correct: true },
+                        { id: 'C', text: 'Hierarchy is inevitable in primates', correct: false },
+                        { id: 'D', text: 'Stress always impairs health', correct: false }
+                    ],
+                    explanation: 'The pacific troop shows that culture acts as a constructor—group-level norms persisted as new males joined, shaping their behavior and physiology despite no genetic changes. This demonstrates how social structures can create stable, self-perpetuating patterns that outlast individual membership.'
+                },
+                {
+                    id: 'q4',
+                    question: 'What did Graeber & Wengrow\'s research on Indus Valley cities demonstrate?',
+                    options: [
+                        { id: 'A', text: 'Urban scale requires centralized kings', correct: false },
+                        { id: 'B', text: 'Large-scale coordination can work through standards and public goods', correct: true },
+                        { id: 'C', text: 'Agriculture always leads to hierarchy', correct: false },
+                        { id: 'D', text: 'Ancient cities were primitive', correct: false }
+                    ],
+                    explanation: 'Indus Valley cities coordinated thousands of people through standardization (weights, measures, urban modules) and public goods provision, without evidence of kings or centralized coercion. This shows alternative constructors for large-scale coordination exist—challenging the assumption that complexity requires hierarchy.'
+                },
+                {
+                    id: 'q5',
+                    question: 'In the A-B-C-D framework, what role does "Beauty/Awe" (B) play?',
+                    options: [
+                        { id: 'A', text: 'It\'s purely aesthetic and not functionally important', correct: false },
+                        { id: 'B', text: 'It makes control layers visible and creates future pull', correct: true },
+                        { id: 'C', text: 'It\'s only relevant in art and culture', correct: false },
+                        { id: 'D', text: 'It distracts from practical ethical work', correct: false }
+                    ],
+                    explanation: 'Beauty/Awe is functional—it directs attention to the right control layers and creates compelling visions that generate future pull. Levin\'s striking eye demonstrations, Sapolsky\'s vivid stress-brain connections, and Graeber & Wengrow\'s "cities without kings" all use salience to make new possibilities visible and motivating.'
+                },
+                {
+                    id: 'q6',
+                    question: 'An ethics initiative works great during the pilot but collapses when expanded. This suggests:',
+                    options: [
+                        { id: 'A', text: 'Capacity problem—people in the expansion don\'t have ethical capacity', correct: false },
+                        { id: 'B', text: 'Capability problem—specifications weren\'t clear enough to replicate', correct: false },
+                        { id: 'C', text: 'Constructor problem—not institutionalized, dependent on specific people/context', correct: true },
+                        { id: 'D', text: 'Meta-constructor problem—can\'t adapt to feedback', correct: false }
+                    ],
+                    explanation: 'When something works in one context but fails to scale, it\'s typically a constructor problem—the ethical practices weren\'t encoded in persistent structures (rituals, norms, procedures) that could replicate across contexts. They depended on specific people or unique conditions rather than being robust, repeatable transformations.'
+                },
+                {
+                    id: 'q7',
+                    question: 'Which best describes the relationship between capacity and capability?',
+                    options: [
+                        { id: 'A', text: 'They\'re the same thing', correct: false },
+                        { id: 'B', text: 'Capability is latent, capacity is expressed', correct: false },
+                        { id: 'C', text: 'Capacity is latent potential; capability is reliable functional performance', correct: true },
+                        { id: 'D', text: 'Capabilities come first, then capacities develop', correct: false }
+                    ],
+                    explanation: 'Capacity is latent potential (what could be expressed given the right conditions), while capability is realized, reliable functional performance. Context design unlocks capacities into capabilities. Many ethical "failures" aren\'t about lacking capacity—they\'re about contexts that suppress capacity from becoming capability.'
+                },
+                {
+                    id: 'q8',
+                    question: 'What makes a system a "meta-constructor" rather than just a "constructor"?',
+                    options: [
+                        { id: 'A', text: 'It\'s larger or more complex', correct: false },
+                        { id: 'B', text: 'It can examine and modify its own processes while maintaining coherence', correct: true },
+                        { id: 'C', text: 'It constructs other physical things', correct: false },
+                        { id: 'D', text: 'It requires human consciousness', correct: false }
+                    ],
+                    explanation: 'Meta-constructors can self-reflect and self-modify while maintaining identity coherence. This isn\'t about complexity or consciousness—it\'s about having mechanisms to examine current functioning and deliberately improve it. Systems with review processes, sunset clauses, and adaptation protocols demonstrate meta-constructor capacity.'
+                }
+            ];
+
+            const handleAnswer = (questionId, optionId) => {
+                if (showResults) return;
+                setAnswers({ ...answers, [questionId]: optionId });
+            };
+
+            const handleSubmit = () => {
+                setShowResults(true);
+                const allAnswered = questions.every(q => answers[q.id]);
+                if (allAnswered) {
+                    onComplete();
+                }
+            };
+
+            const calculateScore = () => {
+                let correct = 0;
+                questions.forEach(q => {
+                    const userAnswer = answers[q.id];
+                    const correctOption = q.options.find(o => o.correct);
+                    if (userAnswer === correctOption.id) correct++;
+                });
+                return { correct, total: questions.length };
+            };
+
+            const score = showResults ? calculateScore() : null;
+            const allAnswered = questions.every(q => answers[q.id]);
+
+            return (
+                <div className="space-y-8">
+                    <div className="bg-white rounded-lg shadow-lg p-8">
+                        <h2 className="text-3xl font-bold text-gray-900 mb-4">Comprehension Check</h2>
+                        <p className="text-lg text-gray-700 mb-8">
+                            Test your understanding of the framework. Select your answer for each question, 
+                            then click "Check My Answers" to see how you did.
+                        </p>
+
+                        {showResults && score && (
+                            <div className={`mb-8 p-6 rounded-lg ${
+                                score.correct >= score.total * 0.8 
+                                    ? 'bg-green-50 border-2 border-green-500'
+                                    : score.correct >= score.total * 0.6
+                                    ? 'bg-yellow-50 border-2 border-yellow-500'
+                                    : 'bg-red-50 border-2 border-red-500'
+                            }`}>
+                                <h3 className="text-2xl font-bold mb-2">
+                                    Your Score: {score.correct} / {score.total} ({Math.round(score.correct/score.total*100)}%)
+                                </h3>
+                                <p className="text-gray-700">
+                                    {score.correct >= score.total * 0.8 
+                                        ? '🎉 Excellent! You have a strong grasp of the framework.'
+                                        : score.correct >= score.total * 0.6
+                                        ? '👍 Good work! Review the explanations below to strengthen your understanding.'
+                                        : '📚 Keep learning! Review the material and try again.'
+                                    }
+                                </p>
+                            </div>
+                        )}
+
+                        <div className="space-y-8">
+                            {questions.map((q, index) => {
+                                const userAnswer = answers[q.id];
+                                const correctOption = q.options.find(o => o.correct);
+                                const isCorrect = showResults && userAnswer === correctOption.id;
+                                const isIncorrect = showResults && userAnswer && userAnswer !== correctOption.id;
+
+                                return (
+                                    <div key={q.id} className="border-2 border-gray-200 rounded-lg p-6">
+                                        <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                                            Question {index + 1}: {q.question}
+                                        </h3>
+                                        
+                                        <div className="space-y-3 mb-4">
+                                            {q.options.map(option => (
+                                                <button
+                                                    key={option.id}
+                                                    onClick={() => handleAnswer(q.id, option.id)}
+                                                    disabled={showResults}
+                                                    className={`w-full text-left p-4 rounded-lg border-2 transition-all quiz-option ${
+                                                        showResults
+                                                            ? option.correct
+                                                                ? 'correct'
+                                                                : userAnswer === option.id
+                                                                ? 'incorrect'
+                                                                : 'border-gray-300'
+                                                            : userAnswer === option.id
+                                                            ? 'selected'
+                                                            : 'border-gray-300'
+                                                    }`}
+                                                >
+                                                    <div className="flex items-start">
+                                                        <span className="font-bold mr-3">{option.id}.</span>
+                                                        <span className="flex-1">{option.text}</span>
+                                                        {showResults && option.correct && (
+                                                            <span className="text-green-600 ml-2">✓</span>
+                                                        )}
+                                                        {showResults && userAnswer === option.id && !option.correct && (
+                                                            <span className="text-red-600 ml-2">✗</span>
+                                                        )}
+                                                    </div>
+                                                </button>
+                                            ))}
+                                        </div>
+
+                                        {showResults && (
+                                            <div className={`p-4 rounded-lg ${
+                                                isCorrect 
+                                                    ? 'bg-green-50 border-l-4 border-green-500'
+                                                    : isIncorrect
+                                                    ? 'bg-red-50 border-l-4 border-red-500'
+                                                    : 'bg-blue-50 border-l-4 border-blue-500'
+                                            }`}>
+                                                <p className="font-semibold mb-2">
+                                                    {isCorrect 
+                                                        ? '✓ Correct!'
+                                                        : isIncorrect
+                                                        ? `✗ The correct answer is ${correctOption.id}`
+                                                        : 'Not answered'
+                                                    }
+                                                </p>
+                                                <p className="text-gray-700">{q.explanation}</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        <div className="mt-8 flex gap-4">
+                            {!showResults ? (
+                                <button
+                                    onClick={handleSubmit}
+                                    disabled={!allAnswered}
+                                    className={`px-6 py-3 rounded-lg font-semibold transition-colors ${
+                                        allAnswered
+                                            ? 'bg-purple-600 hover:bg-purple-700 text-white interactive-btn'
+                                            : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                                    }`}
+                                >
+                                    Check My Answers
+                                </button>
+                            ) : (
+                                <button
+                                    onClick={() => {
+                                        setShowResults(false);
+                                        setAnswers({});
+                                    }}
+                                    className="px-6 py-3 bg-gray-600 hover:bg-gray-700 text-white rounded-lg font-semibold transition-colors interactive-btn"
+                                >
+                                    Try Again
+                                </button>
+                            )}
+                            
+                            {showResults && (
+                                <button
+                                    onClick={() => {
+                                        const content = generateCompletionReport(score);
+                                        const blob = new Blob([content], { type: 'text/plain' });
+                                        const url = URL.createObjectURL(blob);
+                                        const a = document.createElement('a');
+                                        a.href = url;
+                                        a.download = 'ethical-design-module1-completion.txt';
+                                        a.click();
+                                    }}
+                                    className="px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg font-semibold transition-colors interactive-btn"
+                                >
+                                    📄 Download Completion Report
+                                </button>
+                            )}
+                        </div>
+
+                        {!allAnswered && !showResults && (
+                            <p className="mt-4 text-sm text-gray-600">
+                                Please answer all questions before submitting.
+                            </p>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        // Generate completion report
+        function generateCompletionReport(score) {
+            const date = new Date().toLocaleDateString();
+            return `
+ETHICAL DESIGN: FROM CAPACITIES TO COORDINATION
+Module 1 Completion Report
+Generated: ${date}
+
+========================================
+STUDENT PERFORMANCE
+========================================
+
+Quiz Score: ${score.correct} / ${score.total} (${Math.round(score.correct/score.total*100)}%)
+Status: ${score.correct >= score.total * 0.8 ? 'EXCELLENT' : score.correct >= score.total * 0.6 ? 'PASSING' : 'NEEDS REVIEW'}
+
+========================================
+MODULE 1 LEARNING OBJECTIVES
+========================================
+
+✓ Understanding the Four-Level Diagnostic Model
+  - Capacity (latent potential)
+  - Capability (reliable function)
+  - Constructor (persistent transformation)
+  - Meta-Constructor (self-improvement)
+
+✓ Research Foundations
+  - Michael Levin (bioelectric control & morphogenesis)
+  - Robert Sapolsky (social stress & physiology)
+  - David Graeber & David Wengrow (institutional design)
+
+✓ A-B-C-D Framework
+  - Agency (distributed across scales)
+  - Beauty/Awe (salience & future pull)
+  - Context (designable infrastructure)
+  - Dynamics (feedbacks & attractors)
+
+========================================
+KEY INSIGHTS MASTERED
+========================================
+
+• Most ethical problems are context problems, not agent problems
+• Agency is distributed and can be reprogrammed at control layers
+• Capacities are latent; context design unlocks them into capabilities
+• Constructors persist; meta-constructors can improve themselves
+• Beautiful design creates future pull toward better patterns
+
+========================================
+NEXT STEPS
+========================================
+
+This report confirms completion of Module 1: The Framework.
+
+Students are now prepared for:
+- Module 2: Diagnostic Practice (applying the four-level model)
+- Module 3: Design Studio (creating interventions)
+- Module 4: Real-world Application
+
+========================================
+
+Instructor: Please retain this report for course records.
+Student: This demonstrates your understanding of foundational
+concepts in capability-based ethical design.
+
+========================================
+            `.trim();
+        }
+
+        // Render the app
+        ReactDOM.render(<App />, document.getElementById('root'));
     </script>
 </body>
 </html>
